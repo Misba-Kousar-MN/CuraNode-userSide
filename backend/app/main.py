@@ -6,18 +6,10 @@ from dotenv import load_dotenv
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Load environment variables (checking curanode/.env first, then userSide/.env, then local .env)
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CURANODE_ENV = os.path.join(PROJECT_ROOT, "curanode", ".env")
-USER_SIDE_ENV = os.path.join(PROJECT_ROOT, "userSide", ".env")
-
-if os.path.exists(CURANODE_ENV):
-    logger.info(f"Loading environment from {CURANODE_ENV}")
-    load_dotenv(CURANODE_ENV, override=True)
-elif os.path.exists(USER_SIDE_ENV):
-    logger.info(f"Loading environment from {USER_SIDE_ENV}")
-    load_dotenv(USER_SIDE_ENV, override=True)
-load_dotenv()  # Local directory fallback
+# Load environment variables from the backend .env file
+env_path = os.path.join(os.path.dirname(__file__), "..", ".env")
+load_dotenv(env_path, override=True)
+logger.info(f"Loaded environment variables from {env_path}")
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.responses import JSONResponse
@@ -25,6 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.predict import router as predict_router
 from app.api.dispatch import router as dispatch_router
+from app.api.chat import router as chat_router
 from app.services.websocket_manager import websocket_manager
 from app.services.ambulance_service import ambulance_service
 from app.services.dispatch_service import dispatch_service
@@ -88,6 +81,7 @@ app.add_middleware(
 # Register routers
 app.include_router(predict_router)
 app.include_router(dispatch_router)
+app.include_router(chat_router)
 
 # Start background simulation task on startup
 @app.on_event("startup")
